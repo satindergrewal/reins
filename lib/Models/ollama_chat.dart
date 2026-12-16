@@ -82,6 +82,11 @@ class OllamaChatOptions {
   /// Tokens with lower probability are filtered out.
   double minP;
 
+  /// Optional reasoning/thinking level for custom API servers.
+  /// Values: none, minimal, low, medium, high, xhigh, max.
+  /// Null uses the server's default.
+  String? thinkingLevel;
+
   /// Creates an instance of [OllamaChatOptions] with default values.
   OllamaChatOptions({
     int? mirostat,
@@ -97,6 +102,7 @@ class OllamaChatOptions {
     int? topK,
     double? topP,
     double? minP,
+    this.thinkingLevel,
   })  : mirostat = mirostat ?? 0,
         mirostatEta = mirostatEta ?? 0.1,
         mirostatTau = mirostatTau ?? 5.0,
@@ -127,6 +133,7 @@ class OllamaChatOptions {
       topK: map['top_k'],
       topP: map['top_p']?.toDouble(),
       minP: map['min_p']?.toDouble(),
+      thinkingLevel: map['thinking_level'] as String?,
     );
   }
 
@@ -156,6 +163,9 @@ class OllamaChatOptions {
 
   /// Converts the instance of [OllamaChatOptions] to a JSON string.
   String toJson() {
-    return jsonEncode(toMap());
+    return jsonEncode({
+      ...toMap(),
+      if (thinkingLevel != null) 'thinking_level': thinkingLevel,
+    });
   }
 }

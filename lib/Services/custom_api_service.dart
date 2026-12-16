@@ -126,6 +126,45 @@ class CustomApiService {
     );
   }
 
+  String? _thinkingLevel(OllamaChatOptions options) {
+    final raw = options.thinkingLevel?.trim().toLowerCase();
+    if (raw == null || raw.isEmpty) return null;
+    switch (raw) {
+      case 'off':
+      case 'disabled':
+      case 'none':
+        return 'none';
+      case 'minimal':
+      case 'low':
+      case 'medium':
+      case 'high':
+      case 'xhigh':
+      case 'max':
+        return raw;
+      default:
+        return null;
+    }
+  }
+
+  int? _anthropicThinkingBudget(String level) {
+    switch (level) {
+      case 'minimal':
+        return 1024;
+      case 'low':
+        return 2048;
+      case 'medium':
+        return 8192;
+      case 'high':
+        return 16384;
+      case 'xhigh':
+        return 32000;
+      case 'max':
+        return 64000;
+      default:
+        return null;
+    }
+  }
+
   // ============================================================
   // Models
   // ============================================================
@@ -263,6 +302,7 @@ class CustomApiService {
     }
 
     final options = chat.options;
+    final thinkingLevel = _thinkingLevel(options);
     return {
       'model': chat.model,
       'messages': apiMessages,
@@ -271,6 +311,7 @@ class CustomApiService {
       'top_p': options.topP,
       if (options.maxTokens > 0) 'max_tokens': options.maxTokens,
       if (options.seed != 0) 'seed': options.seed,
+      if (thinkingLevel != null) 'reasoning_effort': thinkingLevel,
     };
   }
 
@@ -402,6 +443,7 @@ class CustomApiService {
     }
 
     final options = chat.options;
+    final thinkingLevel = _thinkingLevel(options);
     return {
       'model': chat.model,
       'input': input,
@@ -410,6 +452,7 @@ class CustomApiService {
       'top_p': options.topP,
       if (options.maxTokens > 0) 'max_output_tokens': options.maxTokens,
       if (systemParts.isNotEmpty) 'instructions': systemParts.join('\n\n'),
+      if (thinkingLevel != null) 'reasoning': {'effort': thinkingLevel},
     };
   }
 
@@ -539,15 +582,25 @@ class CustomApiService {
     }
 
     final options = chat.options;
+    final thinkingLevel = _thinkingLevel(options);
+    final thinkingBudget = thinkingLevel != null ? _anthropicThinkingBudget(thinkingLevel) : null;
+    var maxTokens = options.maxTokens > 0 ? options.maxTokens : 4096;
+    if (thinkingBudget != null && maxTokens <= thinkingBudget) {
+      maxTokens = thinkingBudget + 4096;
+    }
     return {
       'model': chat.model,
-      'max_tokens': options.maxTokens > 0 ? options.maxTokens : 4096,
+      'max_tokens': maxTokens,
       'messages': apiMessages,
       'stream': stream,
       if (systemParts.isNotEmpty) 'system': systemParts.join('\n\n'),
       'temperature': options.temperature,
       'top_p': options.topP,
       if (options.topK > 0) 'top_k': options.topK,
+      if (thinkingLevel == 'none')
+        'thinking': {'type': 'disabled'}
+      else if (thinkingBudget != null)
+        'thinking': {'type': 'enabled', 'budget_tokens': thinkingBudget},
     };
   }
 

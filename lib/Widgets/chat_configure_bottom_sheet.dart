@@ -99,6 +99,32 @@ class __ChatConfigureBottomSheetContentState extends State<_ChatConfigureBottomS
           onChanged: (value) => widget.arguments.systemPrompt = value ?? '',
         ),
         const SizedBox(height: 16),
+        DropdownButtonFormField<String>(
+          key: ValueKey(_chatOptions.thinkingLevel ?? 'default'),
+          initialValue: _chatOptions.thinkingLevel ?? 'default',
+          decoration: const InputDecoration(
+            labelText: 'Thinking Level',
+            helperText: 'Reasoning effort for custom API servers. Default uses the server setting.',
+            helperMaxLines: 2,
+            border: OutlineInputBorder(),
+          ),
+          items: const [
+            DropdownMenuItem(value: 'default', child: Text('Default')),
+            DropdownMenuItem(value: 'none', child: Text('Off')),
+            DropdownMenuItem(value: 'minimal', child: Text('Minimal')),
+            DropdownMenuItem(value: 'low', child: Text('Low')),
+            DropdownMenuItem(value: 'medium', child: Text('Medium')),
+            DropdownMenuItem(value: 'high', child: Text('High')),
+            DropdownMenuItem(value: 'xhigh', child: Text('XHigh')),
+            DropdownMenuItem(value: 'max', child: Text('Max')),
+          ],
+          onChanged: (value) {
+            setState(() {
+              _chatOptions.thinkingLevel = (value == null || value == 'default') ? null : value;
+            });
+          },
+        ),
+        const SizedBox(height: 16),
         Divider(),
         const SizedBox(height: 16),
         _BottomSheetTextField(

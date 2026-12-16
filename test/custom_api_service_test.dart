@@ -254,6 +254,83 @@ void main() {
     expect(recordedRequests.single['path'], '/v1/models');
   });
 
+  test('sends reasoning_effort for OpenAI Chat Completions', () async {
+    final provider = CustomApiProvider(
+      id: 'test',
+      name: 'Test',
+      apiType: CustomApiType.openaiChatCompletions,
+      baseUrl: '$baseUrl/v1',
+    );
+    final thinkingChat = OllamaChat(
+      model: 'test-model',
+      options: OllamaChatOptions(thinkingLevel: 'high'),
+    );
+
+    await collect(
+      CustomApiService().chatStream([userMessage], chat: thinkingChat, provider: provider),
+    );
+    final body = jsonDecode(recordedRequests.single['body'] as String) as Map<String, dynamic>;
+    expect(body['reasoning_effort'], 'high');
+  });
+
+  test('sends reasoning effort for OpenAI Responses', () async {
+    final provider = CustomApiProvider(
+      id: 'test',
+      name: 'Test',
+      apiType: CustomApiType.openaiResponses,
+      baseUrl: '$baseUrl/v1',
+    );
+    final thinkingChat = OllamaChat(
+      model: 'test-model',
+      options: OllamaChatOptions(thinkingLevel: 'xhigh'),
+    );
+
+    await collect(
+      CustomApiService().chatStream([userMessage], chat: thinkingChat, provider: provider),
+    );
+    final body = jsonDecode(recordedRequests.single['body'] as String) as Map<String, dynamic>;
+    expect(body['reasoning'], {'effort': 'xhigh'});
+  });
+
+  test('maps thinking levels to Anthropic thinking budgets', () async {
+    final provider = CustomApiProvider(
+      id: 'test',
+      name: 'Test',
+      apiType: CustomApiType.anthropicMessages,
+      baseUrl: '$baseUrl/anthropic',
+    );
+    final thinkingChat = OllamaChat(
+      model: 'test-model',
+      options: OllamaChatOptions(thinkingLevel: 'high'),
+    );
+
+    await collect(
+      CustomApiService().chatStream([userMessage], chat: thinkingChat, provider: provider),
+    );
+    final body = jsonDecode(recordedRequests.single['body'] as String) as Map<String, dynamic>;
+    expect(body['thinking'], {'type': 'enabled', 'budget_tokens': 16384});
+    expect(body['max_tokens'], greaterThan(16384));
+  });
+
+  test('disables Anthropic thinking when level is none', () async {
+    final provider = CustomApiProvider(
+      id: 'test',
+      name: 'Test',
+      apiType: CustomApiType.anthropicMessages,
+      baseUrl: '$baseUrl/anthropic',
+    );
+    final thinkingChat = OllamaChat(
+      model: 'test-model',
+      options: OllamaChatOptions(thinkingLevel: 'none'),
+    );
+
+    await collect(
+      CustomApiService().chatStream([userMessage], chat: thinkingChat, provider: provider),
+    );
+    final body = jsonDecode(recordedRequests.single['body'] as String) as Map<String, dynamic>;
+    expect(body['thinking'], {'type': 'disabled'});
+  });
+
   test('falls back to configured model IDs when /models fails', () async {
     final provider = CustomApiProvider(
       id: 'test',
