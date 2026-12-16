@@ -246,7 +246,7 @@ void main() {
       id: 'test',
       name: 'Test',
       apiType: CustomApiType.openaiChatCompletions,
-      baseUrl: '$baseUrl/v1',
+      baseUrl: '$baseUrl',
     );
 
     final models = await CustomApiService().listModels(provider);

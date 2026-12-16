@@ -36,10 +36,21 @@ class CustomApiService {
     return uri.replace(path: '$path/v1').toString();
   }
 
+  String _normalizeOpenAiBaseUrl(String baseUrl) {
+    final uri = Uri.parse(baseUrl.trim());
+    final path = uri.path.replaceAll(RegExp(r'/+$'), '');
+    // Most OpenAI-compatible servers mount their API under /v1. When the user
+    // enters just a host/port (e.g. http://127.0.0.1:8048), assume /v1.
+    if (path.isEmpty) {
+      return uri.replace(path: '/v1').toString();
+    }
+    return uri.replace(path: path).toString();
+  }
+
   Uri _endpointUri(CustomApiProvider provider, String path) {
     final baseUrl = provider.apiType == CustomApiType.anthropicMessages
         ? _normalizeAnthropicBaseUrl(provider.baseUrl)
-        : provider.baseUrl.trim();
+        : _normalizeOpenAiBaseUrl(provider.baseUrl);
     return _buildUrl(baseUrl, path);
   }
 
