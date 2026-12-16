@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:reins/Models/chat_configure_arguments.dart';
 import 'package:reins/Models/ollama_chat.dart';
@@ -119,9 +120,11 @@ class __ChatConfigureBottomSheetContentState extends State<_ChatConfigureBottomS
             DropdownMenuItem(value: 'max', child: Text('Max')),
           ],
           onChanged: (value) {
+            final level = (value == null || value == 'default') ? null : value;
             setState(() {
-              _chatOptions.thinkingLevel = (value == null || value == 'default') ? null : value;
+              _chatOptions.thinkingLevel = level;
             });
+            Hive.box('settings').put('thinkingLevel', level);
           },
         ),
         const SizedBox(height: 16),

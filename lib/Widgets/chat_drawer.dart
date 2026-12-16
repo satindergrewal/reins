@@ -62,11 +62,9 @@ class ChatNavigationDrawer extends StatelessWidget {
               ),
             ),
             const NavigationDrawerDestination(
-              icon: CircleAvatar(
-                backgroundImage: AssetImage(AppConstants.ollamaIconPng),
-                radius: 16,
-              ),
-              label: Text("Ollama"),
+              icon: Icon(Icons.add_comment_outlined),
+              selectedIcon: Icon(Icons.add_comment),
+              label: Text("New Chat"),
             ),
             const Padding(
               padding: EdgeInsets.fromLTRB(28, 16, 28, 10),

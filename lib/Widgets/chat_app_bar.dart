@@ -38,6 +38,13 @@ class ChatAppBar extends StatelessWidget implements PreferredSizeWidget {
       ),
       actions: [
         IconButton(
+          icon: const Icon(Icons.add_comment_outlined),
+          tooltip: 'New Chat',
+          onPressed: () {
+            chatProvider.destinationChatSelected(0);
+          },
+        ),
+        IconButton(
           icon: const Icon(Icons.tune),
           onPressed: () {
             _handleConfigureButton(context);

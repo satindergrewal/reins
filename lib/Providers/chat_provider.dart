@@ -54,7 +54,9 @@ class ChatProvider extends ChangeNotifier {
   /// The current chat configuration.
   ChatConfigureArguments get currentChatConfiguration {
     if (currentChat == null) {
-      return _emptyChatConfiguration ?? ChatConfigureArguments.defaultArguments;
+      final config = _emptyChatConfiguration ?? ChatConfigureArguments.defaultArguments;
+      config.chatOptions.thinkingLevel ??= Hive.box('settings').get('thinkingLevel') as String?;
+      return config;
     } else {
       return ChatConfigureArguments(
         systemPrompt: currentChat!.systemPrompt,
@@ -125,13 +127,20 @@ class ChatProvider extends ChangeNotifier {
     _chats.insert(0, chat);
     _currentChatIndex = 0;
 
+    final globalThinkingLevel = Hive.box('settings').get('thinkingLevel') as String?;
+
     if (_emptyChatConfiguration != null) {
+      _emptyChatConfiguration!.chatOptions.thinkingLevel ??= globalThinkingLevel;
       await updateCurrentChat(
         newSystemPrompt: _emptyChatConfiguration!.systemPrompt,
         newOptions: _emptyChatConfiguration!.chatOptions,
       );
 
       _emptyChatConfiguration = null;
+    } else if (globalThinkingLevel != null) {
+      await updateCurrentChat(
+        newOptions: OllamaChatOptions(thinkingLevel: globalThinkingLevel),
+      );
     }
 
     notifyListeners();
