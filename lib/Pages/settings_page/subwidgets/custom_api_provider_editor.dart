@@ -36,7 +36,6 @@ class _CustomApiProviderEditorState extends State<CustomApiProviderEditor> {
   final _nameController = TextEditingController();
   final _baseUrlController = TextEditingController();
   final _apiKeyController = TextEditingController();
-  final _modelsController = TextEditingController();
   final _headers = <_HeaderEntry>[];
 
   CustomApiType _apiType = CustomApiType.openaiChatCompletions;
@@ -54,7 +53,6 @@ class _CustomApiProviderEditorState extends State<CustomApiProviderEditor> {
       _nameController.text = provider.name;
       _baseUrlController.text = provider.baseUrl;
       _apiKeyController.text = provider.apiKey;
-      _modelsController.text = provider.modelIds.join('\n');
       _apiType = provider.apiType;
       for (final entry in provider.headers.entries) {
         _headers.add(_HeaderEntry.withValues(entry.key, entry.value));
@@ -67,7 +65,6 @@ class _CustomApiProviderEditorState extends State<CustomApiProviderEditor> {
     _nameController.dispose();
     _baseUrlController.dispose();
     _apiKeyController.dispose();
-    _modelsController.dispose();
     for (final header in _headers) {
       header.dispose();
     }
@@ -204,18 +201,6 @@ class _CustomApiProviderEditorState extends State<CustomApiProviderEditor> {
                     ],
                   ),
                 ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _modelsController,
-                minLines: 3,
-                maxLines: 6,
-                decoration: const InputDecoration(
-                  labelText: 'Model IDs',
-                  helperText: 'One model ID per line. Leave empty to auto-discover from /models.',
-                  alignLabelWithHint: true,
-                  border: OutlineInputBorder(),
-                ),
-              ),
               const SizedBox(height: 24),
               Row(
                 children: [
@@ -282,12 +267,6 @@ class _CustomApiProviderEditorState extends State<CustomApiProviderEditor> {
       headers[key] = header.valueController.text.trim();
     }
 
-    final modelIds = _modelsController.text
-        .split('\n')
-        .map((line) => line.trim())
-        .where((line) => line.isNotEmpty)
-        .toList();
-
     return CustomApiProvider(
       id: widget.provider?.id ?? const Uuid().v4(),
       name: _nameController.text.trim(),
@@ -295,7 +274,7 @@ class _CustomApiProviderEditorState extends State<CustomApiProviderEditor> {
       baseUrl: _baseUrlController.text.trim(),
       apiKey: _apiKeyController.text.trim(),
       headers: headers,
-      modelIds: modelIds,
+      modelIds: widget.provider?.modelIds ?? const [],
     );
   }
 
@@ -320,9 +299,6 @@ class _CustomApiProviderEditorState extends State<CustomApiProviderEditor> {
     setState(() => _isTesting = true);
     try {
       final ids = await CustomApiService().discoverModelIds(_buildProvider());
-      if (ids.isNotEmpty && _modelsController.text.trim().isEmpty) {
-        _modelsController.text = ids.join('\n');
-      }
       _showMessage(
         ids.isEmpty
             ? 'Connection successful, but /models returned no models.'

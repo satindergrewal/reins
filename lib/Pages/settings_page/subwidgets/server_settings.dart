@@ -199,9 +199,7 @@ class _ServerSettingsState extends State<ServerSettings> {
           Text('Base URL: ${provider.baseUrl}'),
           Text('API Key: ${provider.apiKey.isNotEmpty ? 'Configured' : 'Not set'}'),
           Text('Custom Headers: ${provider.headers.length}'),
-          Text(
-            'Models: ${provider.modelIds.isEmpty ? 'Auto-discover from /models' : provider.modelIds.length}',
-          ),
+          const Text('Models: Fetched automatically from /models'),
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,

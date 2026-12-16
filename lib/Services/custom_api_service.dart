@@ -155,15 +155,22 @@ class CustomApiService {
   }
 
   Future<List<OllamaModel>> listModels(CustomApiProvider provider) async {
-    var ids = provider.modelIds.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
-
-    if (ids.isEmpty) {
+    var ids = <String>[];
+    Object? discoveryError;
+    try {
       ids = await discoverModelIds(provider);
+    } catch (error) {
+      discoveryError = error;
     }
 
     if (ids.isEmpty) {
+      ids = provider.modelIds.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    }
+
+    if (ids.isEmpty) {
+      if (discoveryError is OllamaException) throw discoveryError;
       throw OllamaException(
-        'No models configured for "${provider.name}". Add model IDs in Settings.',
+        'No models found on "${provider.name}". Check the server and its /models endpoint.',
       );
     }
 

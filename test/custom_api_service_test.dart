@@ -42,6 +42,14 @@ void main() {
         return;
       }
 
+      if (request.uri.path == '/bad/v1/models') {
+        request.response.statusCode = 404;
+        request.response.headers.contentType = ContentType.json;
+        request.response.write(jsonEncode({'error': {'message': 'not found'}}));
+        await request.response.close();
+        return;
+      }
+
       if (request.uri.path == '/unauthorized/v1/chat/completions') {
         request.response.statusCode = 401;
         request.response.headers.contentType = ContentType.json;
@@ -233,17 +241,29 @@ void main() {
     );
   });
 
-  test('uses configured model IDs when provided', () async {
+  test('discovers models automatically from configured server', () async {
     final provider = CustomApiProvider(
       id: 'test',
       name: 'Test',
       apiType: CustomApiType.openaiChatCompletions,
       baseUrl: '$baseUrl/v1',
+    );
+
+    final models = await CustomApiService().listModels(provider);
+    expect(models.map((m) => m.name), ['model-a', 'model-b']);
+    expect(recordedRequests.single['path'], '/v1/models');
+  });
+
+  test('falls back to configured model IDs when /models fails', () async {
+    final provider = CustomApiProvider(
+      id: 'test',
+      name: 'Test',
+      apiType: CustomApiType.openaiChatCompletions,
+      baseUrl: '$baseUrl/bad/v1',
       modelIds: const ['my-model'],
     );
 
     final models = await CustomApiService().listModels(provider);
     expect(models.map((m) => m.name), ['my-model']);
-    expect(recordedRequests, isEmpty);
   });
 }
