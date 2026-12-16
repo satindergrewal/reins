@@ -2,6 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:markdown/markdown.dart' as md;
 import 'package:flutter_markdown/flutter_markdown.dart';
 
+/// Normalizes inline `<think>` / `</think>` tags onto their own lines so the
+/// block-level [ThinkBlockSyntax] can parse them.
+String normalizeThinkTags(String content) {
+  return content
+      .replaceAll(RegExp(r'\s*<think>\s*'), '\n<think>\n')
+      .replaceAll(RegExp(r'\s*</think>\s*'), '\n</think>\n');
+}
+
 class ThinkBlockSyntax extends md.BlockSyntax {
   @override
   RegExp get pattern => RegExp(r'^<think>$');

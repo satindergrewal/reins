@@ -94,7 +94,7 @@ class _ChatBubbleBody extends StatelessWidget {
               borderRadius: BorderRadius.circular(10.0),
             ),
             child: MarkdownBody(
-              data: message.content,
+              data: normalizeThinkTags(message.content),
               selectable: true,
               softLineBreak: true,
               styleSheet: context.markdownStyleSheet.copyWith(

@@ -166,7 +166,7 @@ void main() {
     final text = await collect(
       CustomApiService().chatStream([userMessage], chat: chat, provider: provider),
     );
-    expect(text, '<think>thinking </think>Hello world');
+    expect(text, '<think>\nthinking \n</think>\nHello world');
 
     final request = recordedRequests.single;
     expect(request['path'], '/v1/chat/completions');
@@ -207,7 +207,7 @@ void main() {
     final text = await collect(
       CustomApiService().chatStream([userMessage], chat: chat, provider: provider),
     );
-    expect(text, '<think>hmm</think>Hey');
+    expect(text, '<think>\nhmm\n</think>\nHey');
 
     final request = recordedRequests.single;
     expect(request['path'], '/anthropic/v1/messages');

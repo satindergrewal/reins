@@ -350,14 +350,14 @@ class CustomApiService {
 
           if (reasoning is String && reasoning.isNotEmpty) {
             if (!inThinking) {
-              buffer.write('<think>');
+              buffer.write('<think>\n');
               inThinking = true;
             }
             buffer.write(reasoning);
           }
           if (content is String && content.isNotEmpty) {
             if (inThinking) {
-              buffer.write('</think>');
+              buffer.write('\n</think>\n');
               inThinking = false;
             }
             buffer.write(content);
@@ -376,7 +376,7 @@ class CustomApiService {
           if (inThinking) {
             inThinking = false;
             yield OllamaMessage(
-              '</think>',
+              '\n</think>\n',
               role: OllamaMessageRole.assistant,
               model: chat.model,
               done: true,
@@ -395,7 +395,7 @@ class CustomApiService {
 
     if (inThinking) {
       yield OllamaMessage(
-        '</think>',
+        '\n</think>\n',
         role: OllamaMessageRole.assistant,
         model: chat.model,
         done: true,
@@ -488,10 +488,10 @@ class CustomApiService {
           final isReasoning = type != 'response.output_text.delta';
           final buffer = StringBuffer();
           if (isReasoning && !inThinking) {
-            buffer.write('<think>');
+            buffer.write('<think>\n');
             inThinking = true;
           } else if (!isReasoning && inThinking) {
-            buffer.write('</think>');
+            buffer.write('\n</think>\n');
             inThinking = false;
           }
           buffer.write(delta);
@@ -505,7 +505,7 @@ class CustomApiService {
         if (inThinking) {
           inThinking = false;
           yield OllamaMessage(
-            '</think>',
+            '\n</think>\n',
             role: OllamaMessageRole.assistant,
             model: chat.model,
             done: true,
@@ -529,7 +529,7 @@ class CustomApiService {
 
     if (inThinking) {
       yield OllamaMessage(
-        '</think>',
+        '\n</think>\n',
         role: OllamaMessageRole.assistant,
         model: chat.model,
         done: true,
@@ -654,10 +654,10 @@ class CustomApiService {
           if (text != null && text.isNotEmpty) {
             final buffer = StringBuffer();
             if (isReasoning && !inThinking) {
-              buffer.write('<think>');
+              buffer.write('<think>\n');
               inThinking = true;
             } else if (!isReasoning && inThinking) {
-              buffer.write('</think>');
+              buffer.write('\n</think>\n');
               inThinking = false;
             }
             buffer.write(text);
@@ -672,7 +672,7 @@ class CustomApiService {
         if (inThinking) {
           inThinking = false;
           yield OllamaMessage(
-            '</think>',
+            '\n</think>\n',
             role: OllamaMessageRole.assistant,
             model: chat.model,
             done: true,
@@ -694,7 +694,7 @@ class CustomApiService {
 
     if (inThinking) {
       yield OllamaMessage(
-        '</think>',
+        '\n</think>\n',
         role: OllamaMessageRole.assistant,
         model: chat.model,
         done: true,
