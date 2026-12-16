@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:reins/Constants/constants.dart';
 import 'package:reins/Models/settings_route_arguments.dart';
@@ -17,6 +18,9 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Use the fonts bundled in assets/fonts instead of fetching from Google Fonts.
+  GoogleFonts.config.allowRuntimeFetching = false;
 
   if (Platform.isWindows || Platform.isLinux) {
     sqfliteFfiInit();
