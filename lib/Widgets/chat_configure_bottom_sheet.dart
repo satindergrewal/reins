@@ -4,6 +4,7 @@ import 'package:reins/Models/chat_configure_arguments.dart';
 import 'package:reins/Models/ollama_chat.dart';
 import 'package:reins/Models/ollama_exception.dart';
 import 'package:reins/Providers/chat_provider.dart';
+import 'package:reins/Services/provider_store.dart';
 import 'package:reins/Widgets/flexible_text.dart';
 
 import 'ollama_bottom_sheet_header.dart';
@@ -83,7 +84,7 @@ class __ChatConfigureBottomSheetContentState extends State<_ChatConfigureBottomS
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(child: _RenameButton()),
-            Expanded(child: _SaveAsNewModelButton()),
+            if (ProviderStore.isOllamaActive) Expanded(child: _SaveAsNewModelButton()),
             Expanded(child: _DeleteButton()),
           ],
         ),

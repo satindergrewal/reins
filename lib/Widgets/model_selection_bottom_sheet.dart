@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:async/async.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:reins/Models/model_capabilities.dart';
 
 import 'package:reins/Models/ollama_model.dart';
 import 'package:reins/Models/ollama_request_state.dart';
 import 'package:reins/Providers/chat_provider.dart';
+import 'package:reins/Services/provider_store.dart';
 import 'package:reins/Widgets/ollama_bottom_sheet_header.dart';
 
 class ModelSelectionBottomSheet extends StatefulWidget {
@@ -34,8 +34,8 @@ class _ModelSelectionBottomSheetState extends State<ModelSelectionBottomSheet> {
   var _state = OllamaRequestState.uninitialized;
   late CancelableOperation _fetchOperation;
 
-  /// Cache key derived from server address
-  String get _cacheKey => Hive.box('settings').get('serverAddress') ?? 'default';
+  /// Cache key derived from the active server configuration
+  String get _cacheKey => ProviderStore.activeServerCacheKey;
 
   @override
   void initState() {

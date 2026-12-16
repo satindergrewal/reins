@@ -4,12 +4,16 @@ import 'dart:isolate';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:http/http.dart' as http;
-import 'package:hive/hive.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import 'package:reins/Extensions/markdown_stylesheet_extension.dart';
+import 'package:reins/Models/custom_api_provider.dart';
 import 'package:reins/Models/ollama_exception.dart';
 import 'package:reins/Models/ollama_request_state.dart';
+import 'package:reins/Services/provider_store.dart';
 import 'package:reins/Widgets/ollama_bottom_sheet_header.dart';
 import 'package:url_launcher/url_launcher_string.dart';
+
+import 'custom_api_provider_editor.dart';
 
 class ServerSettings extends StatefulWidget {
   final bool autoFocusServerAddress;
@@ -42,7 +46,9 @@ class _ServerSettingsState extends State<ServerSettings> {
 
     if (serverAddress != null) {
       _serverAddressController.text = serverAddress;
-      _handleConnectButton();
+      if (ProviderStore.isOllamaActive) {
+        _handleConnectButton();
+      }
     }
   }
 
@@ -55,16 +61,73 @@ class _ServerSettingsState extends State<ServerSettings> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder(
+      valueListenable: _settingsBox.listenable(keys: ProviderStore.watchedKeys),
+      builder: (context, box, _) {
+        final providers = ProviderStore.customProviders;
+        final activeCustom = ProviderStore.activeCustomProvider;
+        final selectedValue = activeCustom?.id ?? ProviderStore.ollamaProviderId;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Server',
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<String>(
+              key: ValueKey(selectedValue),
+              initialValue: selectedValue,
+              decoration: const InputDecoration(
+                labelText: 'Active Server',
+                border: OutlineInputBorder(),
+              ),
+              items: [
+                const DropdownMenuItem(
+                  value: ProviderStore.ollamaProviderId,
+                  child: Text('Ollama'),
+                ),
+                ...providers.map(
+                  (provider) => DropdownMenuItem(
+                    value: provider.id,
+                    child: Text(provider.name),
+                  ),
+                ),
+              ],
+              onChanged: (value) {
+                if (value == null) return;
+                ProviderStore.setActiveProvider(
+                  value == ProviderStore.ollamaProviderId ? null : value,
+                );
+              },
+            ),
+            const SizedBox(height: 16),
+            if (activeCustom == null)
+              _buildOllamaSettings()
+            else
+              _buildCustomProviderDetails(context, activeCustom),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.add),
+                label: const Text('Add Custom API Server'),
+                onPressed: () => _openProviderEditor(context, null),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildOllamaSettings() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Server',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-        ),
-        const SizedBox(height: 16),
         TextField(
           autofocus: widget.autoFocusServerAddress,
           controller: _serverAddressController,
@@ -113,6 +176,85 @@ class _ServerSettingsState extends State<ServerSettings> {
         ),
       ],
     );
+  }
+
+  Widget _buildCustomProviderDetails(BuildContext context, CustomApiProvider provider) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            provider.name,
+            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          Text('API: ${provider.apiType.label}'),
+          Text('Base URL: ${provider.baseUrl}'),
+          Text('API Key: ${provider.apiKey.isNotEmpty ? 'Configured' : 'Not set'}'),
+          Text('Custom Headers: ${provider.headers.length}'),
+          Text(
+            'Models: ${provider.modelIds.isEmpty ? 'Auto-discover from /models' : provider.modelIds.length}',
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton.icon(
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Edit'),
+                onPressed: () => _openProviderEditor(context, provider),
+              ),
+              TextButton.icon(
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Delete'),
+                style: TextButton.styleFrom(foregroundColor: Colors.red),
+                onPressed: () => _confirmDeleteProvider(context, provider),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openProviderEditor(BuildContext context, CustomApiProvider? provider) async {
+    await Navigator.of(context).push<CustomApiProvider>(
+      MaterialPageRoute(
+        builder: (_) => CustomApiProviderEditor(provider: provider),
+      ),
+    );
+  }
+
+  Future<void> _confirmDeleteProvider(BuildContext context, CustomApiProvider provider) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Custom API Server?'),
+        content: Text('Remove "${provider.name}" and its configuration from this device?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await ProviderStore.deleteProvider(provider.id);
+    }
   }
 
   Color get _connectionStatusColor {
@@ -326,9 +468,7 @@ class _ConnectionStatusIndicator extends StatelessWidget {
 }
 
 class _OllamaInfoBottomSheet extends StatelessWidget {
-  const _OllamaInfoBottomSheet({
-    super.key,
-  });
+  const _OllamaInfoBottomSheet();
 
   @override
   Widget build(BuildContext context) {

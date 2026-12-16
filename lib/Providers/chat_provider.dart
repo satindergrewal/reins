@@ -10,12 +10,15 @@ import 'package:reins/Models/ollama_chat.dart';
 import 'package:reins/Models/ollama_exception.dart';
 import 'package:reins/Models/ollama_message.dart';
 import 'package:reins/Models/ollama_model.dart';
+import 'package:reins/Services/custom_api_service.dart';
 import 'package:reins/Services/database_service.dart';
 import 'package:reins/Services/ollama_service.dart';
+import 'package:reins/Services/provider_store.dart';
 
 class ChatProvider extends ChangeNotifier {
   final OllamaService _ollamaService;
   final DatabaseService _databaseService;
+  final CustomApiService _customApiService;
 
   List<OllamaMessage> _messages = [];
   List<OllamaMessage> get messages => _messages;
@@ -66,8 +69,10 @@ class ChatProvider extends ChangeNotifier {
   ChatProvider({
     required OllamaService ollamaService,
     required DatabaseService databaseService,
+    CustomApiService? customApiService,
   })  : _ollamaService = ollamaService,
-        _databaseService = databaseService {
+        _databaseService = databaseService,
+        _customApiService = customApiService ?? CustomApiService() {
     _initialize();
   }
 
@@ -266,7 +271,10 @@ class ChatProvider extends ChangeNotifier {
   Future<OllamaMessage?> _streamOllamaMessage(OllamaChat associatedChat) async {
     if (_messages.isEmpty) return null;
 
-    final stream = _ollamaService.chatStream(_messages, chat: associatedChat);
+    final customProvider = ProviderStore.activeCustomProvider;
+    final stream = customProvider != null
+        ? _customApiService.chatStream(_messages, chat: associatedChat, provider: customProvider)
+        : _ollamaService.chatStream(_messages, chat: associatedChat);
 
     OllamaMessage? streamingMessage;
     OllamaMessage? receivedMessage;
@@ -384,15 +392,19 @@ class ChatProvider extends ChangeNotifier {
   }
 
   Future<List<OllamaModel>> fetchAvailableModels() async {
+    final customProvider = ProviderStore.activeCustomProvider;
+    if (customProvider != null) {
+      return await _customApiService.listModels(customProvider);
+    }
     return await _ollamaService.listModels();
   }
 
   void _updateOllamaServiceAddress() {
     final settingsBox = Hive.box('settings');
-    _ollamaService.baseUrl = settingsBox.get('serverAddress');
+    _ollamaService.baseUrl = ProviderStore.ollamaServerAddress;
 
-    settingsBox.listenable(keys: ["serverAddress"]).addListener(() {
-      _ollamaService.baseUrl = settingsBox.get('serverAddress');
+    settingsBox.listenable(keys: ProviderStore.watchedKeys).addListener(() {
+      _ollamaService.baseUrl = ProviderStore.ollamaServerAddress;
 
       // This will update empty chat state to dismiss "Tap to configure server address" message
       notifyListeners();
@@ -404,6 +416,10 @@ class ChatProvider extends ChangeNotifier {
     if (associatedChat == null) {
       // TODO: Empty chat should be saved as a new model.
       throw OllamaException("No chat is selected.");
+    }
+
+    if (ProviderStore.activeCustomProvider != null) {
+      throw OllamaException("Saving new models is only supported for Ollama servers.");
     }
 
     await _ollamaService.createModel(
@@ -425,10 +441,11 @@ class ChatProvider extends ChangeNotifier {
     );
 
     // Generate a title for the message
-    final stream = _ollamaService.generateStream(
-      GenerateTitleConstants.prompt + message.content,
-      chat: chat,
-    );
+    final customProvider = ProviderStore.activeCustomProvider;
+    final titlePrompt = GenerateTitleConstants.prompt + message.content;
+    final stream = customProvider != null
+        ? _customApiService.generateStream(titlePrompt, chat: chat, provider: customProvider)
+        : _ollamaService.generateStream(titlePrompt, chat: chat);
 
     var title = "";
     await for (final titleMessage in stream) {

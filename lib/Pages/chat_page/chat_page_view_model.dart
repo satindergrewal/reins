@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:image_picker/image_picker.dart';
@@ -13,6 +14,7 @@ import 'package:reins/Models/ollama_exception.dart';
 import 'package:reins/Models/ollama_message.dart';
 import 'package:reins/Models/ollama_model.dart';
 import 'package:reins/Providers/chat_provider.dart';
+import 'package:reins/Services/provider_store.dart';
 import 'package:reins/Services/services.dart';
 
 class ChatPageViewModel extends ChangeNotifier {
@@ -52,11 +54,9 @@ class ChatPageViewModel extends ChangeNotifier {
   late final AppLifecycleListener _appLifecycleListener;
 
   /// The Hive settings subscription
-  late final StreamSubscription _settingsSubscription;
+  late final ValueListenable _settingsListenable;
 
-  bool get isServerConfigured {
-    return Hive.box('settings').get('serverAddress') != null;
-  }
+  bool get isServerConfigured => ProviderStore.isConfigured;
 
   // ============================================================
   // Initialization
@@ -69,11 +69,9 @@ class ChatPageViewModel extends ChangeNotifier {
     // Listen to text field changes to update UI (e.g., send button visibility)
     textFieldController.addListener(_onTextFieldChanged);
 
-    // If the server address changes, reset the selected model
-    _settingsSubscription = Hive.box('settings').watch(key: 'serverAddress').listen((event) {
-      _selectedModel = null;
-      notifyListeners();
-    });
+    // If the active server or its configuration changes, reset the selected model
+    _settingsListenable = Hive.box('settings').listenable(keys: ProviderStore.watchedKeys);
+    _settingsListenable.addListener(_onServerSettingsChanged);
 
     // Listen for app exit to delete unused attached images
     _appLifecycleListener = AppLifecycleListener(onExitRequested: () async {
@@ -90,13 +88,18 @@ class ChatPageViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _onServerSettingsChanged() {
+    _selectedModel = null;
+    notifyListeners();
+  }
+
   @override
   void dispose() {
     _chatProvider.removeListener(_onChatProviderChanged);
     textFieldController.removeListener(_onTextFieldChanged);
     textFieldController.dispose();
     _appLifecycleListener.dispose();
-    _settingsSubscription.cancel();
+    _settingsListenable.removeListener(_onServerSettingsChanged);
     super.dispose();
   }
 
